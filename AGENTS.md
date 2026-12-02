@@ -327,3 +327,26 @@ npm run deps:check # available upgrades, at least 14 days old
 - **TypeScript config**: strict options live once in `tsconfig.base.json`; each workspace extends
   it and adds only what differs.
 - **Prettier only**, with no ESLint and no test suite yet. Run `npm run format` before committing.
+
+## Workflow
+
+All changes go through GitHub issues and pull requests — never commit directly to `main`. The
+detailed procedures live in `.agents/skills/` (`issue`, `final-pass`, `pr`):
+
+- **Start with an issue and linked branch** (`.agents/skills/issue/SKILL.md`): before making edits,
+  open a GitHub issue titled as a user story (`ACTOR can ACTION because REASON`) and create a
+  linked branch with `gh issue develop <N> --name <N> --base main --checkout`. Never use
+  `git checkout -b` or `git switch -c` for an issue branch.
+- **No agent attribution (hard rule)**: never mention or imply that any code, comment, commit,
+  issue, PR, or other public artifact was written or assisted by an agent or AI. Never add
+  `Co-Authored-By` trailers (from Claude, Gemini, or any agent). All work is attributed solely to
+  the supervising human at all times.
+- **Branch commits**: every commit on a feature branch uses `wip(#N): description`. The real
+  conventional commit type (`feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`) is applied
+  at squash-merge via the PR title.
+- **Final pass before every PR** (`.agents/skills/final-pass/SKILL.md`): review every file touched
+  against `main`, enforce these standards, update `AGENTS.md` if architecture or conventions
+  changed, and verify with `npm run format && npm run build`.
+- **Pull request** (`.agents/skills/pr/SKILL.md`): title as `type(#N): past-tense description`
+  (3–6 words, lowercase, no period) and write 1–3 short paragraphs of plain prose connecting what
+  changed, why, and how it closes the issue.
