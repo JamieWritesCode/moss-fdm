@@ -25,8 +25,11 @@
   let stop: (() => void) | undefined;
 
   onMounted(() => {
+    // the pose while it's being set (or until it's set up), otherwise the print orientation
     stop = Stage.mount(canvas.value!, (rotation) =>
-      Setup.model.value ? Orientation.turn(rotation) : Setup.turn(rotation),
+      Pipeline.open.value === "pose" || !Setup.model.value
+        ? Setup.turn(rotation)
+        : Orientation.turn(rotation),
     );
   });
   onUnmounted(() => stop?.());
