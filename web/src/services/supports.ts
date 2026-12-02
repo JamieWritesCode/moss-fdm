@@ -67,7 +67,7 @@ const pool = Pool.create("support", 1);
 export function edit() {
   const start = {
     protect: Orientation.protect.value,
-    flat: Print.flat.value,
+    orientation: Orientation.state(),
     elevation: Print.elevation.value,
     brim: Print.brim.value,
     ...settings,
@@ -76,8 +76,8 @@ export function edit() {
     name: "supports",
     label: "Supports",
     discard: () => {
-      const { protect, flat, elevation, brim, ...rest } = start;
-      Print.flat.value = flat;
+      const { protect, orientation, elevation, brim, ...rest } = start;
+      Orientation.load(orientation);
       Print.elevation.value = elevation;
       Orientation.protect.value = protect;
       Print.brim.value = brim;
