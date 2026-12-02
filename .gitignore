@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment — keep example files, ignore everything else
+.env
+.env.*
+!.env.example
+
+# Firebase CLI cache
+.firebase/
+
+# Internal research notes
+docs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors and local agent settings
+.idea/
+.claude/settings.local.json

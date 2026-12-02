@@ -1,0 +1,23 @@
+{
+  "name": "@moss-fdm/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@types/clipper-lib": "6.4.0",
+    "@types/three": "*",
+    "typescript": "*"
+  },
+  "dependencies": {
+    "clipper-lib": "6.4.2",
+    "manifold-3d": "*",
+    "three": "*",
+    "three-mesh-bvh": "*"
+  }
+}

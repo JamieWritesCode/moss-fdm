@@ -1,0 +1,47 @@
+/*
+ * Tailwind and daisyUI in one flat, light theme of our own (see AGENTS.md, "The look"). Inter is
+ * bundled, so the app works offline.
+ */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "moss";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f7f7f5;
+  --color-base-300: #e7e6e3;
+  --color-base-content: #23251f;
+  --color-primary: #27500a;
+  --color-primary-content: #ffffff;
+  --color-secondary: #5f625b;
+  --color-secondary-content: #ffffff;
+  --color-accent: #97c459;
+  --color-accent-content: #173404;
+  --color-neutral: #23251f;
+  --color-neutral-content: #ffffff;
+  --color-info: #2f5fb3;
+  --color-info-content: #ffffff;
+  --color-success: #3a7d14;
+  --color-success-content: #ffffff;
+  --color-warning: #b86200;
+  --color-warning-content: #ffffff;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+  --radius-selector: 2rem;
+  --radius-field: 2rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
