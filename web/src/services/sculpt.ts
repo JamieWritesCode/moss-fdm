@@ -147,10 +147,12 @@ function discard() {
 }
 
 /**
- * Takes every edit off.
+ * Takes every edit off, an undoable change.
  */
 export function reset() {
-  if (offsets) restore(undefined);
+  if (!offsets) return;
+  restore(undefined);
+  Edit.record();
 }
 
 /**
@@ -221,11 +223,14 @@ function place(next: Float32Array) {
 function settle() {
   const model = Model.current.value;
   if (!model || !base || !grip) return;
-  if (moved && mesh)
-    grip.region.forEach((v, i) => mesh!.vertices.set(moved!.subarray(i * 3, i * 3 + 3), v * 3));
+  const bent = moved;
+  if (bent && mesh)
+    grip.region.forEach((v, i) => mesh!.vertices.set(bent.subarray(i * 3, i * 3 + 3), v * 3));
   grip = undefined;
   moved = undefined;
   clear();
+  // a press without a drag bends nothing
+  if (!bent) return;
   offsets = Model.soup(model).map((value, i) => value - base![i]!);
   sculpted.value = true;
   Edit.record();
