@@ -133,16 +133,18 @@ export function edit() {
 }
 
 /**
- * The orientation, to go back to.
+ * The orientation and whether it prints on its flat base (which a turn can tip it off, and turning
+ * it on stands it upright), to go back to.
  */
-function state() {
-  return { rotation: rotation.value, touched };
+export function state() {
+  return { rotation: rotation.value, touched, flat: Print.flat.value };
 }
 
 /**
  * Goes back to `saved` (see `state`).
  */
-function load(saved: ReturnType<typeof state>) {
+export function load(saved: ReturnType<typeof state>) {
+  Print.flat.value = saved.flat;
   rotation.value = saved.rotation;
   touched = saved.touched;
 }
