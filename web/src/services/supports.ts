@@ -124,19 +124,13 @@ watch(
 watch(Setup.model, () => (built.value = undefined));
 // a new nozzle updates the default tip width
 watch(Print.nozzle, (nozzle) => (settings.tip = Engine.Support.tip(nozzle)));
-// spacing changes where contacts land (recheck); everything else only rebuilds the supports
+// spacing changes where contacts land, and the tip, trunk and clearance which of them can be
+// reached, so the layers are checked again; everything else only rebuilds the supports
 watch(
-  () => settings.spacing,
+  () => [settings.spacing, settings.tip, settings.trunk, settings.clearance],
   () => Runner.invalidate("check"),
 );
 watch(
-  () => [
-    Print.brim.value,
-    settings.tip,
-    settings.gap,
-    settings.sway,
-    settings.trunk,
-    settings.clearance,
-  ],
+  () => [Print.brim.value, settings.gap, settings.sway],
   () => Runner.invalidate("supports"),
 );

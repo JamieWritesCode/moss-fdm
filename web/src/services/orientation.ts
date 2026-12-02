@@ -7,6 +7,7 @@ import * as Pool from "./pool.ts";
 import * as Print from "./print.ts";
 import * as Runner from "./runner.ts";
 import * as Setup from "./setup.ts";
+import * as Supports from "./supports.ts";
 import * as Visibility from "./visibility.ts";
 
 /**
@@ -225,6 +226,11 @@ async function evaluate(
     angle: Print.limit.value,
     visible: visible.value,
     elevation: Print.lift.value,
+    // the supports as tuned, so what's reached matches the layer check
+    spacing: Supports.settings.spacing,
+    tip: Supports.settings.tip,
+    clearance: Supports.settings.clearance,
+    trunk: Supports.settings.trunk,
   };
   // each counts towards progress as it's in
   let finished = again ? 0 : judged.value.length;
