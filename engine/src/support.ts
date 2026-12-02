@@ -383,13 +383,15 @@ type Head = {
 /**
  * A head sized for a nozzle `nozzle` (mm) wide and optional `width` (mm) tip: the tip defaults to
  * a quarter wider than the nozzle (at least 0.3mm), the pin to four times the nozzle (or 1.6× the
- * tip so the cone always widens).
+ * tip so the cone always widens). The cone is long enough that the pin starts clear of the surface
+ * it leaves, or no head with a wide pin would ever fit.
  */
 export function sized(nozzle: number, width = tip(nozzle)): Head {
+  const pin = Math.max(nozzle * 4, width * 1.6);
   return {
     tip: width,
-    pin: Math.max(nozzle * 4, width * 1.6),
-    cone: 0.8,
+    pin,
+    cone: Math.max(0.8, pin / 2),
     length: 2,
     embed: 0.1,
     square: 0.15,
@@ -462,15 +464,16 @@ function heads(
 
   /**
    * How far along `axis` from `out` (off the contact at `point`) a head first ends where a branch
-   * can get down, clear of the model all the way (but for where it leaves the surface), within
-   * `most`; or nothing.
+   * can get down, clear of the model all the way (but for where it leaves the surface: within
+   * `LEAVE` of the contact, or of its own width, where the contact itself is always that close),
+   * within `most`; or nothing.
    */
   const run = (point: Vector3, out: Vector3, axis: Vector3, most: number) => {
     for (let s = 0; s <= most; s += SAMPLE) {
       const at = out.clone().addScaledVector(axis, s);
       if (at.z < 0) return;
       const r = s < head.cone ? tip + ((pin - tip) * s) / head.cone : pin;
-      if (at.distanceTo(point) >= LEAVE && gap(at) < r) return;
+      if (at.distanceTo(point) >= Math.max(LEAVE, r) && gap(at) < r) return;
       if (s >= head.cone && map.open(at, pin)) return s;
     }
   };
