@@ -107,18 +107,14 @@ function walk(welded: Mesh.Welded, settings: Settings) {
       const near = grow(below, tolerance);
       const touching = clip(layer, near, ClipperLib.ClipType.ctIntersection);
       for (const region of regions(layer)) {
-        const quick = touching.some(
-          (path) => ClipperLib.Clipper.PointInPolygon(path[0]!, region.outer) !== 0,
-        );
-        if (quick) continue;
+        if (touching.some((path) => within(path[0]!, region))) continue;
         const shape = [region.outer, ...region.holes];
         if (clip(shape, near, ClipperLib.ClipType.ctIntersection).length) continue;
-        const middle = region.outer.reduce((sum, p) => [sum[0]! + p.X, sum[1]! + p.Y], [0, 0]);
-        islands.push(
-          middle[0]! / region.outer.length / SCALE,
-          middle[1]! / region.outer.length / SCALE,
-          z,
-        );
+        // marked at its middle, or on its edge if that's not on it (a ring, a crescent)
+        const [x, y] = region.outer.reduce((sum, p) => [sum[0]! + p.X, sum[1]! + p.Y], [0, 0]);
+        const middle = { X: x! / region.outer.length, Y: y! / region.outer.length };
+        const mark = within(middle, region) ? middle : region.outer[0]!;
+        islands.push(mark.X / SCALE, mark.Y / SCALE, z);
       }
     }
     below = layer;
@@ -324,6 +320,16 @@ function clip(subject: Paths, against: Paths, type: ClipperLib.ClipType): Paths 
     ClipperLib.PolyFillType.pftNonZero,
   );
   return result;
+}
+
+/**
+ * Whether `point` is on `region`: inside its outer edge (or on it) and not inside a hole.
+ */
+function within(point: ClipperLib.IntPoint, region: ClipperLib.ExPolygon) {
+  return (
+    ClipperLib.Clipper.PointInPolygon(point, region.outer) !== 0 &&
+    !region.holes.some((hole) => ClipperLib.Clipper.PointInPolygon(point, hole) === 1)
+  );
 }
 
 /**
