@@ -207,11 +207,16 @@ export const offered = computed(() => {
 });
 
 /**
- * Judges those in `list` not judged yet, several at once; false if `stopped` meanwhile.
+ * Judges those in `list` not judged yet (or, `again`, all of them, in place of everything judged),
+ * several at once; false if `stopped` meanwhile, keeping what was judged.
  */
-async function evaluate(list: { tilt: number; lean: number }[], stopped: () => boolean) {
+async function evaluate(
+  list: { tilt: number; lean: number }[],
+  stopped: () => boolean,
+  again = false,
+) {
   const key = (at: { tilt: number; lean: number }) => `${at.tilt},${at.lean}`;
-  const known = new Set(judged.value.map(key));
+  const known = new Set(again ? [] : judged.value.map(key));
   const fresh = list.filter((at) => !known.has(key(at)));
   const settings = {
     height: Print.height.value,
@@ -222,7 +227,7 @@ async function evaluate(list: { tilt: number; lean: number }[], stopped: () => b
     elevation: Print.lift.value,
   };
   // each counts towards progress as it's in
-  let finished = judged.value.length;
+  let finished = again ? 0 : judged.value.length;
   const found = await Promise.all(
     fresh.map((at) =>
       pool.run(Fill.printed.value!, Engine.Orient.at(at.tilt, at.lean), settings).then((option) => {
@@ -234,7 +239,7 @@ async function evaluate(list: { tilt: number; lean: number }[], stopped: () => b
   if (stopped() || found.some((option) => !option)) return false;
   // named by the turn asked for, not as read back
   judged.value = [
-    ...judged.value,
+    ...(again ? [] : judged.value),
     ...fresh.map((at, i) => ({ ...found[i]!, tilt: at.tilt, lean: at.lean })),
   ];
   return true;
@@ -276,14 +281,13 @@ async function look(stopped: () => boolean) {
 
 /**
  * Judges the suggestions shown again, for a new shape or fill, keeping the orientation it's in:
- * their numbers then match what the layer check finds.
+ * their numbers then match what the layer check finds. Stopped, they're kept to judge next time.
  */
 async function rejudge(stopped: () => boolean) {
   const shown = offered.value.map(({ tilt, lean }) => ({ tilt, lean }));
   holding = true;
-  judged.value = [];
   progress.value = 0;
-  await evaluate(shown, stopped);
+  await evaluate(shown, stopped, true);
 }
 
 /**
