@@ -911,10 +911,10 @@ export function paint(geometry: THREE.BufferGeometry, colors?: Float32Array) {
   veil(false);
   if (!colors) return;
 
-  // the colour buffer's reused, as maps repaint often
+  // the colour buffer's reused, as maps repaint often, unless the mesh has changed size since
   const corners = geometry.getAttribute("position").count;
   let attribute = geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
-  if (!attribute) {
+  if (attribute?.count !== corners) {
     attribute = new THREE.BufferAttribute(new Float32Array(corners * 3), 3);
     geometry.setAttribute("color", attribute);
   }

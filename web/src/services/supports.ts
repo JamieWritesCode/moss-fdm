@@ -67,7 +67,7 @@ const pool = Pool.create("support", 1);
 export function edit() {
   const start = {
     protect: Orientation.protect.value,
-    flat: Print.flat.value,
+    orientation: Orientation.state(),
     elevation: Print.elevation.value,
     brim: Print.brim.value,
     ...settings,
@@ -76,8 +76,8 @@ export function edit() {
     name: "supports",
     label: "Supports",
     discard: () => {
-      const { protect, flat, elevation, brim, ...rest } = start;
-      Print.flat.value = flat;
+      const { protect, orientation, elevation, brim, ...rest } = start;
+      Orientation.load(orientation);
       Print.elevation.value = elevation;
       Orientation.protect.value = protect;
       Print.brim.value = brim;
@@ -124,19 +124,13 @@ watch(
 watch(Setup.model, () => (built.value = undefined));
 // a new nozzle updates the default tip width
 watch(Print.nozzle, (nozzle) => (settings.tip = Engine.Support.tip(nozzle)));
-// spacing changes where contacts land (recheck); everything else only rebuilds the supports
+// spacing changes where contacts land, and the tip, trunk and clearance which of them can be
+// reached, so the layers are checked again; everything else only rebuilds the supports
 watch(
-  () => settings.spacing,
+  () => [settings.spacing, settings.tip, settings.trunk, settings.clearance],
   () => Runner.invalidate("check"),
 );
 watch(
-  () => [
-    Print.brim.value,
-    settings.tip,
-    settings.gap,
-    settings.sway,
-    settings.trunk,
-    settings.clearance,
-  ],
+  () => [Print.brim.value, settings.gap, settings.sway],
   () => Runner.invalidate("supports"),
 );

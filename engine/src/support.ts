@@ -383,13 +383,15 @@ type Head = {
 /**
  * A head sized for a nozzle `nozzle` (mm) wide and optional `width` (mm) tip: the tip defaults to
  * a quarter wider than the nozzle (at least 0.3mm), the pin to four times the nozzle (or 1.6× the
- * tip so the cone always widens).
+ * tip so the cone always widens). The cone is long enough that the pin starts clear of the surface
+ * it leaves, or no head with a wide pin would ever fit.
  */
 export function sized(nozzle: number, width = tip(nozzle)): Head {
+  const pin = Math.max(nozzle * 4, width * 1.6);
   return {
     tip: width,
-    pin: Math.max(nozzle * 4, width * 1.6),
-    cone: 0.8,
+    pin,
+    cone: Math.max(0.8, pin / 2),
     length: 2,
     embed: 0.1,
     square: 0.15,
@@ -462,15 +464,16 @@ function heads(
 
   /**
    * How far along `axis` from `out` (off the contact at `point`) a head first ends where a branch
-   * can get down, clear of the model all the way (but for where it leaves the surface), within
-   * `most`; or nothing.
+   * can get down, clear of the model all the way (but for where it leaves the surface: within
+   * `LEAVE` of the contact, or of its own width, where the contact itself is always that close),
+   * within `most`; or nothing.
    */
   const run = (point: Vector3, out: Vector3, axis: Vector3, most: number) => {
     for (let s = 0; s <= most; s += SAMPLE) {
       const at = out.clone().addScaledVector(axis, s);
       if (at.z < 0) return;
       const r = s < head.cone ? tip + ((pin - tip) * s) / head.cone : pin;
-      if (at.distanceTo(point) >= LEAVE && gap(at) < r) return;
+      if (at.distanceTo(point) >= Math.max(LEAVE, r) && gap(at) < r) return;
       if (s >= head.cone && map.open(at, pin)) return s;
     }
   };
@@ -816,7 +819,11 @@ function pillar(
     }
 
   const ray = new Ray();
-  let best: { length: number; end: Vector3; land: Vector3 | undefined; way: Vector3 } | undefined;
+  type Drop = { length: number; end: Vector3; land: Vector3 | undefined; way: Vector3 };
+  // the shortest drop clear of the model at the width it's built, or failing that, one clear only
+  // at the tip's width (it clips the model, but holds the island)
+  let best: Drop | undefined;
+  let narrow: Drop | undefined;
   for (const way of ways) {
     ray.origin.copy(point).addScaledVector(way, 0.05);
     ray.direction.copy(way);
@@ -837,15 +844,29 @@ function pillar(
       end = point.clone().addScaledVector(way, length).setZ(0);
     }
     if (best && length >= best.length) continue;
-    // keep the middle of the pillar clear of the model
-    let clear = true;
-    for (let s = LEAVE; s < length - LEAVE; s += SAMPLE)
-      if (gap(point.clone().addScaledVector(way, s)) < tip) {
-        clear = false;
-        break;
+    // its width along it: a peg widening from its tip; a longer drop a pin, coning down to a tip
+    // at each model end
+    const peg = length <= (head.square + head.cone) * 2;
+    const coned = (d: number) =>
+      tip + (pin - tip) * Math.min(1, Math.max(0, d - head.square) / head.cone);
+    const width = (s: number) =>
+      peg
+        ? tip + ((land ? tip : pin) - tip) * (s / length)
+        : Math.min(coned(s), land ? coned(length - s) : pin);
+    // whether it's clear of the model at `radius` (mm) along it, but for where it leaves either end
+    const clear = (radius: (s: number) => number) => {
+      for (let s = LEAVE; s < length - LEAVE; s += SAMPLE) {
+        const r = radius(s);
+        if (s < r || (land && length - s < r)) continue;
+        if (gap(point.clone().addScaledVector(way, s)) < r) return false;
       }
-    if (clear) best = { length, end, land, way };
+      return true;
+    };
+    const drop = { length, end, land, way };
+    if (clear(width)) best = drop;
+    else if ((!narrow || length < narrow.length) && clear(() => tip)) narrow = drop;
   }
+  best ??= narrow;
   if (!best) return;
 
   const inside = point.clone().addScaledVector(normal, -head.embed);

@@ -7,6 +7,7 @@ import * as Pool from "./pool.ts";
 import * as Print from "./print.ts";
 import * as Runner from "./runner.ts";
 import * as Setup from "./setup.ts";
+import * as Supports from "./supports.ts";
 import * as Visibility from "./visibility.ts";
 
 /**
@@ -133,16 +134,18 @@ export function edit() {
 }
 
 /**
- * The orientation, to go back to.
+ * The orientation and whether it prints on its flat base (which a turn can tip it off, and turning
+ * it on stands it upright), to go back to.
  */
-function state() {
-  return { rotation: rotation.value, touched };
+export function state() {
+  return { rotation: rotation.value, touched, flat: Print.flat.value };
 }
 
 /**
  * Goes back to `saved` (see `state`).
  */
-function load(saved: ReturnType<typeof state>) {
+export function load(saved: ReturnType<typeof state>) {
+  Print.flat.value = saved.flat;
   rotation.value = saved.rotation;
   touched = saved.touched;
 }
@@ -205,11 +208,16 @@ export const offered = computed(() => {
 });
 
 /**
- * Judges those in `list` not judged yet, several at once; false if `stopped` meanwhile.
+ * Judges those in `list` not judged yet (or, `again`, all of them, in place of everything judged),
+ * several at once; false if `stopped` meanwhile, keeping what was judged.
  */
-async function evaluate(list: { tilt: number; lean: number }[], stopped: () => boolean) {
+async function evaluate(
+  list: { tilt: number; lean: number }[],
+  stopped: () => boolean,
+  again = false,
+) {
   const key = (at: { tilt: number; lean: number }) => `${at.tilt},${at.lean}`;
-  const known = new Set(judged.value.map(key));
+  const known = new Set(again ? [] : judged.value.map(key));
   const fresh = list.filter((at) => !known.has(key(at)));
   const settings = {
     height: Print.height.value,
@@ -218,9 +226,14 @@ async function evaluate(list: { tilt: number; lean: number }[], stopped: () => b
     angle: Print.limit.value,
     visible: visible.value,
     elevation: Print.lift.value,
+    // the supports as tuned, so what's reached matches the layer check
+    spacing: Supports.settings.spacing,
+    tip: Supports.settings.tip,
+    clearance: Supports.settings.clearance,
+    trunk: Supports.settings.trunk,
   };
   // each counts towards progress as it's in
-  let finished = judged.value.length;
+  let finished = again ? 0 : judged.value.length;
   const found = await Promise.all(
     fresh.map((at) =>
       pool.run(Fill.printed.value!, Engine.Orient.at(at.tilt, at.lean), settings).then((option) => {
@@ -232,7 +245,7 @@ async function evaluate(list: { tilt: number; lean: number }[], stopped: () => b
   if (stopped() || found.some((option) => !option)) return false;
   // named by the turn asked for, not as read back
   judged.value = [
-    ...judged.value,
+    ...(again ? [] : judged.value),
     ...fresh.map((at, i) => ({ ...found[i]!, tilt: at.tilt, lean: at.lean })),
   ];
   return true;
@@ -274,14 +287,13 @@ async function look(stopped: () => boolean) {
 
 /**
  * Judges the suggestions shown again, for a new shape or fill, keeping the orientation it's in:
- * their numbers then match what the layer check finds.
+ * their numbers then match what the layer check finds. Stopped, they're kept to judge next time.
  */
 async function rejudge(stopped: () => boolean) {
   const shown = offered.value.map(({ tilt, lean }) => ({ tilt, lean }));
   holding = true;
-  judged.value = [];
   progress.value = 0;
-  await evaluate(shown, stopped);
+  await evaluate(shown, stopped, true);
 }
 
 /**
