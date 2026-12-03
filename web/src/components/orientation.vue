@@ -22,8 +22,8 @@
   const now = computed(() => Slice.result.value?.option);
   const behind = computed(() => {
     const best = Orientation.best.value;
-    // turned to it, it's the best (its own judging and the layer check's can differ: the search
-    // judged it before any fill)
+    // turned to it, it's the best (its own judging and the layer check's can differ: it may have
+    // been judged before the latest change to the model)
     if (!now.value || !best || Orientation.chosen(best.rotation)) return 0;
     const ideal = Orientation.cost(best);
     return ideal > 0 ? Math.round((Orientation.cost(now.value) / ideal - 1) * 100) : 0;

@@ -2,8 +2,9 @@
   /**
    * The View menu, once set up: a button in the corner of the 3D view naming the map shown, opening
    * the maps (the key to the one shown is in the view's corner, see `key.vue`) and the overlays
-   * offered where the model is (`Heatmap.offered`). Hidden while a stage is stepped into. What isn't ready yet is muted and says
-   * what it's waiting for. It's a `details` element, closing on a click outside.
+   * offered where the model is (`Heatmap.offered`). Hidden while a stage is stepped into. What
+   * isn't ready yet is muted and says what it's waiting for. It's a `details` element, closing on
+   * a click outside.
    */
   import { onMounted, onUnmounted, useTemplateRef } from "vue";
 

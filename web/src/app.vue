@@ -4,8 +4,8 @@
    * view with the View menu and the map's key, and the pipeline on the right (see `pipeline.vue`),
    * where a stage stepped into opens in place, with Cancel and Done (Esc and Enter), and at its
    * foot the export. A banner over the view names the stage, with undo and redo (Ctrl or ⌘ Z, and
-   * with Shift, or Y), and in the stages that have them the rotate rings' toggle (R) and a reset. An STL file can be dropped anywhere, or picked from the drop zone shown
-   * until one is open.
+   * with Shift, or Y), and in the stages that have them the rotate rings' toggle (R) and a reset.
+   * An STL file can be dropped anywhere, or picked from the drop zone shown until one is open.
    */
   import { onMounted, onUnmounted, useTemplateRef } from "vue";
 
@@ -244,8 +244,8 @@
               </svg>
             </button>
           </div>
-          <!-- in stages that have them: the rotate rings, shown or hidden (R), and a way back to the
-          model as it came -->
+          <!-- in stages that have them: the rotate rings, shown or hidden (R), and a way back to
+          the model as it came -->
           <template v-if="Edit.open.value.rings || Edit.open.value.reset">
             <span class="h-4 w-px bg-base-300" />
             <div class="flex">
