@@ -181,7 +181,6 @@ const OVERLAYS: {
     swatch: "size-2 rounded-xs",
     ready: () => !!Visibility.volume.value,
     hint: "measuring…",
-    only: "shape",
   },
 ];
 

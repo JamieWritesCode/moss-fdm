@@ -92,18 +92,13 @@
   watch(Sculpt.tinted, (shown) => Stage.tint(shown));
   watch(Sculpt.moves, () => Stage.track());
   // the fill and the hidden volume, hidden while posing or sculpting (they'd be out of step with
-  // the model), the hidden volume only standing as displayed (where the View menu offers it)
+  // the model)
   const moving = () => Pipeline.open.value === "pose" || Pipeline.open.value === "sculpt";
   watch([Fill.result, Heatmap.fill, Pipeline.open], ([fill, shown]) =>
     Stage.fill(shown && !moving() ? fill?.positions : undefined),
   );
-  watch(
-    [Visibility.outline, Heatmap.volume, Pipeline.open, Pipeline.printing],
-    ([outline, shown, , printing]) =>
-      Stage.volume(
-        shown && !moving() && !printing ? outline : undefined,
-        Visibility.volume.value?.step,
-      ),
+  watch([Visibility.outline, Heatmap.volume, Pipeline.open], ([outline, shown]) =>
+    Stage.volume(shown && !moving() ? outline : undefined, Visibility.volume.value?.step),
   );
 </script>
 

@@ -46,7 +46,7 @@ orca-plugin/   ← (planned) thin OrcaSlicer client that calls the API
   its way to a file, as stages that run in order by themselves: Model (repaired and simplified as it
   comes in, its settings changeable after: the model is then set up afresh on the new mesh), Pose
   (the one stage that waits for the user: it opens as a model comes in, with no guess; how low it's
-  looked at from is behind its More), Resculpt (bends by hand), Thicken (on by default) and Fill
+  looked at from is behind its More), Resculpt (bends by hand), Thicken (off by default) and Fill
   (both kinds off by default for now), Orientation (searched for once visibility is in; its
   suggestions and Search again) and Supports (the strategy the orientation is ranked by too, Flat
   base, Lift and Brim). The pipeline lists each with where it's got (done, a moss tick; skipped, off
@@ -229,7 +229,6 @@ orca-plugin/   ← (planned) thin OrcaSlicer client that calls the API
   and STL files are; `Object3D.DEFAULT_UP` is set before anything is created. Units are
   millimetres; the plate is the P1S's 256mm square. A view cube in the bottom-left corner
   (`services/cube.ts`, drawn in a corner of the same canvas) swings the camera to a face on click.
-- Planned engine library: `fflate` (3MF).
 - **Firebase** (`firebase.json`, `.firebaserc`, `web/src/services/firebase.ts`): Hosting serves
   `web/dist` (SPA rewrites and hashed-asset cache headers), deployed via `npm run deploy` or
   GitHub Actions (`firebase init hosting:github`; WIF can replace the service account key later).

@@ -96,7 +96,12 @@ function escape(text: string) {
  * and bytes, then a directory of them all, then where that directory is.
  */
 function zip(files: Record<string, string>) {
-  const ascii = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+  // a plain loop: `Uint8Array.from` with a callback takes seconds on a large model
+  const ascii = (text: string) => {
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return bytes;
+  };
   const entries = Object.entries(files).map(([path, text]) => ({
     path: ascii(path),
     bytes: ascii(text),

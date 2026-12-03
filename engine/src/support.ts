@@ -607,10 +607,9 @@ export function unreached(
 
 /**
  * How branches run by default: `clearance` (mm) the gap kept from the model, `trunk` (mm) the
- * widest a branch grows, `sway` (degrees) how far one leans to meet another, and `growth`
- * (degrees) how fast it widens going down (0.05mm a mm).
+ * widest a branch grows, and `growth` (degrees) how fast it widens going down (0.05mm a mm).
  */
-const TREE = { clearance: 0.6, trunk: 4, sway: 35, growth: 3 };
+const TREE = { clearance: 0.6, trunk: 4, growth: 3 };
 
 /**
  * How branches are routed: clearance from the model (mm), max trunk diameter (mm), and lean
@@ -668,7 +667,7 @@ export function build(
   const rest = visible && landing(positions, model, gap, head, visible);
 
   /**
-   * Builds a brim disc round `foot` (radius `r` mm) on the plate, kept `MARGIN` off the model.
+   * Builds a brim disc round `foot` (radius `radius` mm) on the plate, kept `MARGIN` off the model.
    */
   const disc = (foot: Vector3, radius: number) => {
     if (settings.brim <= 0 || foot.z > 0) return;
@@ -984,7 +983,7 @@ const SPREAD = 12;
  * (`positions`, as it prints), as Cura's tree support works it out (its avoidance): a grid of
  * `CELL` cells round the model, each cell's distance from the model (inside it, or its surface
  * passing through, is none), then from the plate up, a cell is reachable for a width if it's
- * `TREE.clearance` clear of the model and one cell either way of a reachable cell on the level
+ * `clearance` (mm) clear of the model and one cell either way of a reachable cell on the level
  * below. A branch kept on reachable cells can always get down, and never touches the model.
  * `open` asks whether a point is reachable for a branch `r` wide.
  */
@@ -1206,8 +1205,9 @@ type Stretch = {
  * far a point is from it), grown as reachable areas then placed bottom-up.
  *
  * Going down a level of the chart (`map`) at a time, each carries the area it could be in, not a
- * point: spreading a cell as often as leaning `SWAY` allows (every level only when it must, to get
- * round the model), kept to where it can get down from and within `STRAY` of where it started.
+ * point: spreading a cell as often as leaning `routing.sway` allows (every level only when it
+ * must, to get round the model), kept to where it can get down from and within `STRAY` of where
+ * it started.
  * Where two areas meet they join, one area (where both could be) from there on, as wide as both
  * together (by cross-section). Each widens by `TREE.growth` going down, where there's room. Only
  * then is each placed, from the plate up: each level straight over the one below where its area
@@ -1539,9 +1539,12 @@ function relax(gap: Probe, path: Vector3[], radii: number[]) {
 }
 
 /**
- * How many of a fused shape's cells fit across a pin, and how wide (mm) its fillets are.
+ * How many of a fused shape's cells fit across a pin, the most cells its grid may have (a coarser
+ * grid past that, so a large model's supports can't run the worker out of memory), and how wide
+ * (mm) its fillets are.
  */
 const FINENESS = 5;
+const CELLS = 16e6;
 const BLEND = 0.6;
 
 /**
@@ -1551,25 +1554,32 @@ const FAR = 1e3;
 
 /**
  * `pieces` (each a way, so wide along it) as one smooth shape (a triangle soup): each a chain of
- * tapered capsules, how far each cell of a grid `cell` (mm) wide is from its surface, each piece
+ * tapered capsules, how far each cell of a grid `cell` (mm) wide (or coarser, past `CELLS`) is
+ * from its surface, each piece
  * whole first, then all joined by a smooth union `BLEND` wide, so where they meet they're filleted;
  * its surface found by surface nets, closed flat at the plate.
  */
 function fuse(pieces: { path: Vector3[]; radii: number[] }[], cell: number) {
   // nothing to fuse (no supports needed): nothing
   if (!pieces.length) return new Float32Array();
-  // the grid: round them all, from below the plate (so the bottom closes)
-  const low = [Infinity, Infinity, -2 * cell];
+  // the grid: round them all, from the plate (so the bottom closes), with two cells to spare
+  const low = [Infinity, Infinity, 0];
   const high = [-Infinity, -Infinity, -Infinity];
   for (const { path, radii } of pieces)
     path.forEach((p, i) => {
-      const reach = radii[i]! + BLEND + cell * 2;
+      const reach = radii[i]! + BLEND;
       low[0] = Math.min(low[0]!, p.x - reach);
       low[1] = Math.min(low[1]!, p.y - reach);
       high[0] = Math.max(high[0]!, p.x + reach);
       high[1] = Math.max(high[1]!, p.y + reach);
       high[2] = Math.max(high[2]!, p.z + reach);
     });
+  const count = (axis: number) => Math.ceil((high[axis]! - low[axis]!) / cell) + 5;
+  while (count(0) * count(1) * count(2) > CELLS) cell *= 1.25;
+  for (let axis = 0; axis < 3; axis++) {
+    low[axis]! -= cell * 2;
+    high[axis]! += cell * 2;
+  }
   const origin = low as Voxel.Grid["origin"];
   const size = [0, 1, 2].map(
     (axis) => Math.ceil((high[axis]! - low[axis]!) / cell) + 1,
@@ -1612,11 +1622,10 @@ function fuse(pieces: { path: Vector3[]; radii: number[] }[], cell: number) {
   }
   // nothing below the plate, so the bottom closes flat on it
   for (let z = 0; z < nz && centre(z, 2) < 0; z++) field.fill(FAR, nx * ny * z, nx * ny * (z + 1));
+  // inside positive, as surface nets wants it (in place, as the grid can be large)
+  for (let c = 0; c < field.length; c++) field[c] = -field[c]!;
   const { surface } = Voxel.tools({ origin, size, step: cell });
-  return surface(
-    field.map((d) => -d),
-    0,
-  );
+  return surface(field, 0);
 }
 
 /**

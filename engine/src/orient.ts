@@ -26,11 +26,6 @@ export type Vector = [number, number, number];
 export type Rotation = [number, number, number, number];
 
 /**
- * Support contacts are at least this far apart (mm).
- */
-const SPACING = 3;
-
-/**
  * What a contact no support can bring down to the plate costs, against a tip's 1: a part left
  * starting in mid-air, which a print rarely survives.
  */
@@ -220,7 +215,7 @@ function assess(
     placed.positions,
     checked.faces,
     checked.islands,
-    settings.spacing ?? SPACING,
+    settings.spacing ?? Support.defaults(settings.nozzle).spacing,
     visible,
   );
   const order = [...found.kinds.keys()].sort(

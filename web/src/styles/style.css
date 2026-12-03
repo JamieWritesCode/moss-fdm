@@ -6,6 +6,8 @@
 @import "@fontsource-variable/inter";
 @plugin "daisyui" {
   themes: false;
+  /* the scanner finds "join" in `.join()` calls, and its styles don't build cleanly */
+  exclude: join;
 }
 
 @plugin "daisyui/theme" {

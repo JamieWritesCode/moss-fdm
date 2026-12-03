@@ -12,8 +12,9 @@ import * as Model from "./model.ts";
 /**
  * A stage's edit mode: its `name` (which panel shows), what the banner calls it (`label`), what
  * keeping (`apply`, if anything beyond what's already changed) and throwing away (`discard`) its
- * changes does, and, for undoing, how to take (`save`) and go back to (`load`) its state. In the banner too: the rotate rings' toggle, if it turns the
- * model (`rings`), and a way back to the model as it came (`reset`, what it does and how it reads).
+ * changes does, and, for undoing, how to take (`save`) and go back to (`load`) its state. In the
+ * banner too: the rotate rings' toggle, if it turns the model (`rings`), and a way back to the
+ * model as it came (`reset`, what it does and how it reads).
  */
 type Mode = {
   name: string;
@@ -52,7 +53,8 @@ export function enter(mode: Mode) {
 }
 
 /**
- * Notes a change made in the edit mode open, so it can be undone (anything undone before it is gone).
+ * Notes a change made in the edit mode open, so it can be undone (anything undone before it is
+ * gone).
  */
 export function record() {
   if (!open.value?.save) return;
