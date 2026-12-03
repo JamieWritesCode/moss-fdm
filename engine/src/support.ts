@@ -819,7 +819,11 @@ function pillar(
     }
 
   const ray = new Ray();
-  let best: { length: number; end: Vector3; land: Vector3 | undefined; way: Vector3 } | undefined;
+  type Drop = { length: number; end: Vector3; land: Vector3 | undefined; way: Vector3 };
+  // the shortest drop clear of the model at the width it's built, or failing that, one clear only
+  // at the tip's width (it clips the model, but holds the island)
+  let best: Drop | undefined;
+  let narrow: Drop | undefined;
   for (const way of ways) {
     ray.origin.copy(point).addScaledVector(way, 0.05);
     ray.direction.copy(way);
@@ -840,15 +844,29 @@ function pillar(
       end = point.clone().addScaledVector(way, length).setZ(0);
     }
     if (best && length >= best.length) continue;
-    // keep the middle of the pillar clear of the model
-    let clear = true;
-    for (let s = LEAVE; s < length - LEAVE; s += SAMPLE)
-      if (gap(point.clone().addScaledVector(way, s)) < tip) {
-        clear = false;
-        break;
+    // its width along it: a peg widening from its tip; a longer drop a pin, coning down to a tip
+    // at each model end
+    const peg = length <= (head.square + head.cone) * 2;
+    const coned = (d: number) =>
+      tip + (pin - tip) * Math.min(1, Math.max(0, d - head.square) / head.cone);
+    const width = (s: number) =>
+      peg
+        ? tip + ((land ? tip : pin) - tip) * (s / length)
+        : Math.min(coned(s), land ? coned(length - s) : pin);
+    // whether it's clear of the model at `radius` (mm) along it, but for where it leaves either end
+    const clear = (radius: (s: number) => number) => {
+      for (let s = LEAVE; s < length - LEAVE; s += SAMPLE) {
+        const r = radius(s);
+        if (s < r || (land && length - s < r)) continue;
+        if (gap(point.clone().addScaledVector(way, s)) < r) return false;
       }
-    if (clear) best = { length, end, land, way };
+      return true;
+    };
+    const drop = { length, end, land, way };
+    if (clear(width)) best = drop;
+    else if ((!narrow || length < narrow.length) && clear(() => tip)) narrow = drop;
   }
+  best ??= narrow;
   if (!best) return;
 
   const inside = point.clone().addScaledVector(normal, -head.embed);
