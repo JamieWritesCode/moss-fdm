@@ -22,17 +22,17 @@ what, and why.
 
 Rules:
 
-- Describe the **finished capability**, not the implementation (e.g. "export compressed 3MF files"
-  not "wire fflate into file.ts"; "rescue floating islands automatically" not "loop Slice.measure
-  in support.ts").
+- Describe the **finished capability**, not the implementation (e.g. "export reports as PDF" not
+  "add a PDF library to export.ts"; "retry failed uploads automatically" not "wrap upload() in a
+  retry loop").
 - The **reason** must be the user or developer value, not the technical mechanism.
 - One sentence, no trailing period, as few words as possible.
 
 Examples:
 
-- `User can tune support tip gaps in the sidebar to test print removal`
-- `User keeps their printer profile across reloads without re-entering it`
-- `Developer can run headless engine checks without opening the browser`
+- `User can reset their password from the sign-in page`
+- `User keeps their settings across reloads without re-entering them`
+- `Developer can run the test suite without a local database`
 
 ## Step 2 — Write the issue body
 
@@ -77,6 +77,8 @@ issue in one command:
 ```bash
 gh issue develop <N> --name <N> --base main --checkout
 ```
+
+(Substitute the repository's default branch for `main` if it differs.)
 
 **Important:** Always run this before editing files. `gh issue develop` is the only CLI way to link
 a branch to an issue on GitHub — it cannot link an existing branch retroactively. Never use
