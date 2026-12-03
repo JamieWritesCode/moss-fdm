@@ -46,7 +46,7 @@ orca-plugin/   ← (planned) thin OrcaSlicer client that calls the API
   its way to a file, as stages that run in order by themselves: Model (repaired and simplified as it
   comes in, its settings changeable after: the model is then set up afresh on the new mesh), Pose
   (the one stage that waits for the user: it opens as a model comes in, with no guess; how low it's
-  looked at from is behind its More), Resculpt (bends by hand), Thicken (off by default) and Fill
+  looked at from is behind its More), Resculpt (bends by hand), Thicken (on by default) and Fill
   (both kinds off by default for now), Orientation (searched for once visibility is in; its
   suggestions and Search again) and Supports (the strategy the orientation is ranked by too, Flat
   base, Lift and Brim). The pipeline lists each with where it's got (done, a moss tick; skipped, off
@@ -247,14 +247,14 @@ is a matter of picking the right one, not designing a layout.
   `results` slot) and at most one full-width soft button (`action`).
 - **Pick the control by the setting:**
 
-  | Setting                              | Control                              |
-  | ------------------------------------ | ------------------------------------ |
-  | A number tuned by feel               | `Slider`: name and value on one row  |
-  | A number the user knows (layer)      | `Field` with a number input and unit |
-  | Two to four named options            | `Choice`: segmented, on its own row  |
-  | Five or more options                 | `Field` with a select                |
-  | A sub-option on or off               | `Field` with a small toggle          |
-  | Options to compare on several counts | A row list, as in `orientation.vue`  |
+  | Setting                              | Control                             |
+  | ------------------------------------ | ----------------------------------- |
+  | A number tuned by feel               | `Slider`: name and value on one row |
+  | A number the user knows (layer)      | `Field` with an `Amount` (and unit) |
+  | Two to four named options            | `Choice`: segmented, on its own row |
+  | Five or more options                 | `Field` with a select               |
+  | A sub-option on or off               | `Field` with a small toggle         |
+  | Options to compare on several counts | A row list, as in `orientation.vue` |
 
   A slider never doubles as off: a feature that can be off gets the header toggle. A section of
   several kinds that each turn on (Fill: hidden space, narrow gaps) has a toggle row per kind

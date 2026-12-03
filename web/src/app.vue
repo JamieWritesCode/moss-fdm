@@ -27,10 +27,17 @@
 
   /**
    * In a stage: Enter keeps its changes, Esc drops them, Ctrl or ⌘ Z undoes and with Shift (or Y)
-   * redoes, and R shows or hides the rotate rings in those that have them.
+   * redoes, and R shows or hides the rotate rings in those that have them. Typing in a field keeps
+   * its own keys (but Esc), and Enter on a button presses it.
    */
   function key(event: KeyboardEvent) {
-    if (!Edit.open.value) return;
+    if (!Edit.open.value || event.isComposing || event.altKey) return;
+    const target = event.target as HTMLElement;
+    const typing =
+      target.isContentEditable ||
+      target.matches("textarea, select, input:not([type=range], [type=checkbox], [type=radio])");
+    if (typing && event.key !== "Escape") return;
+    if (event.key === "Enter" && target.matches("button, summary, a")) return;
     const command = event.ctrlKey || event.metaKey;
     const letter = event.key.toLowerCase();
     if (event.key === "Enter") Edit.done();
@@ -86,10 +93,7 @@
               {{ Model.current.value.name }}
             </span>
             <span class="truncate text-xs text-base-content/60 tabular-nums">
-              {{ Model.current.value.size.x.toFixed(1) }} ×
-              {{ Model.current.value.size.y.toFixed(1) }} ×
-              {{ Model.current.value.size.z.toFixed(1) }} mm ·
-              {{ Model.current.value.triangles.toLocaleString() }} triangles
+              {{ Model.brief.value }}
             </span>
           </div>
           <button

@@ -101,7 +101,8 @@ Runner.define("fill", {
         ? closing.run(soup, widths!, { ...volume }, { narrower, visible, smoothing })
         : undefined,
     ]);
-    if (stopped()) return;
+    // stopped, or a worker failed: nothing kept, so it's tried again next time
+    if (stopped() || (hidden && !blobs) || (gaps && !closed)) return;
     from = inputs;
     result.value = {
       positions: Engine.Mesh.join([

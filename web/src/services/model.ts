@@ -1,7 +1,7 @@
 import * as Engine from "@moss-fdm/engine";
 import { BufferAttribute, BufferGeometry, Quaternion, Vector3 } from "three";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
-import { ref, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 
 /**
  * The open model, read in the browser; it never leaves the user's computer.
@@ -27,6 +27,19 @@ export const current = shallowRef<Model>();
  * Counts changes to the open model's mesh, for what's worked out from it to follow.
  */
 export const shape = ref(0);
+
+/**
+ * The open model in brief, as the top bar shows it: its size and triangle count, following its
+ * mesh as it's turned, reshaped or replaced (all in place, so only `shape` says so).
+ */
+export const brief = computed(() => {
+  void shape.value;
+  const model = current.value;
+  if (!model) return;
+  const { x, y, z } = model.size;
+  const triangles = model.triangles.toLocaleString();
+  return `${x.toFixed(1)} × ${y.toFixed(1)} × ${z.toFixed(1)} mm · ${triangles} triangles`;
+});
 
 /**
  * Why the last file couldn't be opened.

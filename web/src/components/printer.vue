@@ -3,6 +3,7 @@
    * The printer profile (see `services/print.ts`): nozzle, layer height and overhang limit.
    */
   import * as Print from "../services/print.ts";
+  import Amount from "./amount.vue";
   import Choice from "./choice.vue";
   import Field from "./field.vue";
   import Section from "./section.vue";
@@ -13,10 +14,7 @@
   <Section title="Printer">
     <Choice v-model="Print.nozzle.value" label="Nozzle" :options="Print.NOZZLES" />
     <Field label="Layer height" hint="How thick each layer prints.">
-      <span class="input w-28 input-sm">
-        <input v-model.number="Print.height.value" type="number" min="0.04" max="0.4" step="0.02" />
-        <span class="text-base-content/60">mm</span>
-      </span>
+      <Amount v-model="Print.height.value" :min="0.04" :max="0.4" :step="0.02" unit="mm" />
     </Field>
     <Slider
       v-model="Print.limit.value"
