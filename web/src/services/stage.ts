@@ -532,6 +532,9 @@ function show(geometry: THREE.BufferGeometry) {
  * Shows nothing: the model and all that's drawn with it go (a project closed).
  */
 export function clear() {
+  // no map left switched on for the next model, which has no colours yet
+  painted = false;
+  veil(false);
   supports();
   volume();
   fill();
