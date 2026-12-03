@@ -9,7 +9,7 @@ import * as Setup from "./setup.ts";
 
 /**
  * Thickness (see the engine's `thickness.ts`): thin parts brought up to a minimum the user slides,
- * reshaping the model in place so everything follows. Off by default. Two of the runner's jobs: a
+ * reshaping the model in place so everything follows. On by default. Two of the runner's jobs: a
  * worker measures each model as it's set up (seconds, once; turned on later, it's measured then),
  * so each change then takes about a second.
  */
@@ -142,7 +142,8 @@ Runner.define("thicken", {
     const waiting = answer();
     worker!.postMessage({ settings: { ...settings }, id: ++latest });
     await waiting;
-    if (!stopped()) applied = key;
+    // the worker failing drops what it measured: not done, so it's tried again
+    if (!stopped() && measured) applied = key;
   },
   stop: () => {
     latest++;
