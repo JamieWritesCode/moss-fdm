@@ -7,6 +7,7 @@
   import * as Orientation from "../services/orientation.ts";
   import * as Print from "../services/print.ts";
   import * as Supports from "../services/supports.ts";
+  import Amount from "./amount.vue";
   import Choice from "./choice.vue";
   import Field from "./field.vue";
   import Readout from "./readout.vue";
@@ -83,19 +84,13 @@
       label="Lift"
       hint="How high the model is raised off the plate, so supports hold all of it."
     >
-      <span class="input w-28 input-sm">
-        <input v-model.number="Print.elevation.value" type="number" min="0" max="10" step="0.5" />
-        <span class="text-base-content/60">mm</span>
-      </span>
+      <Amount v-model="Print.elevation.value" :min="0" :max="10" :step="0.5" unit="mm" />
     </Field>
     <Field
       label="Brim"
       hint="How much wider than each support's foot its brim is, to hold it down; 0 for none."
     >
-      <span class="input w-28 input-sm">
-        <input v-model.number="Print.brim.value" type="number" min="0" max="10" step="0.5" />
-        <span class="text-base-content/60">mm</span>
-      </span>
+      <Amount v-model="Print.brim.value" :min="0" :max="10" :step="0.5" unit="mm" />
     </Field>
 
     <template #more>
