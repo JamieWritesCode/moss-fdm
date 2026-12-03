@@ -607,10 +607,9 @@ export function unreached(
 
 /**
  * How branches run by default: `clearance` (mm) the gap kept from the model, `trunk` (mm) the
- * widest a branch grows, `sway` (degrees) how far one leans to meet another, and `growth`
- * (degrees) how fast it widens going down (0.05mm a mm).
+ * widest a branch grows, and `growth` (degrees) how fast it widens going down (0.05mm a mm).
  */
-const TREE = { clearance: 0.6, trunk: 4, sway: 35, growth: 3 };
+const TREE = { clearance: 0.6, trunk: 4, growth: 3 };
 
 /**
  * How branches are routed: clearance from the model (mm), max trunk diameter (mm), and lean
@@ -668,7 +667,7 @@ export function build(
   const rest = visible && landing(positions, model, gap, head, visible);
 
   /**
-   * Builds a brim disc round `foot` (radius `r` mm) on the plate, kept `MARGIN` off the model.
+   * Builds a brim disc round `foot` (radius `radius` mm) on the plate, kept `MARGIN` off the model.
    */
   const disc = (foot: Vector3, radius: number) => {
     if (settings.brim <= 0 || foot.z > 0) return;
@@ -984,7 +983,7 @@ const SPREAD = 12;
  * (`positions`, as it prints), as Cura's tree support works it out (its avoidance): a grid of
  * `CELL` cells round the model, each cell's distance from the model (inside it, or its surface
  * passing through, is none), then from the plate up, a cell is reachable for a width if it's
- * `TREE.clearance` clear of the model and one cell either way of a reachable cell on the level
+ * `clearance` (mm) clear of the model and one cell either way of a reachable cell on the level
  * below. A branch kept on reachable cells can always get down, and never touches the model.
  * `open` asks whether a point is reachable for a branch `r` wide.
  */
@@ -1206,8 +1205,9 @@ type Stretch = {
  * far a point is from it), grown as reachable areas then placed bottom-up.
  *
  * Going down a level of the chart (`map`) at a time, each carries the area it could be in, not a
- * point: spreading a cell as often as leaning `SWAY` allows (every level only when it must, to get
- * round the model), kept to where it can get down from and within `STRAY` of where it started.
+ * point: spreading a cell as often as leaning `routing.sway` allows (every level only when it
+ * must, to get round the model), kept to where it can get down from and within `STRAY` of where
+ * it started.
  * Where two areas meet they join, one area (where both could be) from there on, as wide as both
  * together (by cross-section). Each widens by `TREE.growth` going down, where there's room. Only
  * then is each placed, from the plate up: each level straight over the one below where its area
