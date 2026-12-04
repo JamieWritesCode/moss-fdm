@@ -61,7 +61,8 @@ const SHADES = 10;
  * holding up unsupported parts (`needed`, 1 each) and where islands start (`islands`, x, y, z in
  * turn): contacts at least `spacing` (mm) apart, islands first, then along each area's edge, then
  * filling it, the least seen (`visible`, 0 to 1 a face) first within each; then, if it's raised off
- * the plate, any more it needs to stand (see `balance`).
+ * the plate, any more it needs to stand (see `balance`). `welded` and `tree` save working them out
+ * again where they're at hand.
  */
 export function contacts(
   positions: Float32Array,
@@ -69,9 +70,10 @@ export function contacts(
   islands: Float32Array,
   spacing: number,
   visible?: Float32Array,
+  welded = Mesh.weld(positions),
+  tree?: Model,
 ): Contacts {
   const { area } = Overhang.faces(positions);
-  const welded = Mesh.weld(positions);
 
   // the areas needing support: faces joined across shared edges, each area's size, and the edges
   // only one face of an area has (where the area ends)
@@ -106,7 +108,7 @@ export function contacts(
   // edge, then the rest, areas too small to matter left out
   const candidates: { point: Vector3; face: number; kind: number }[] = [];
   if (islands.length) {
-    const tree = Mesh.tree(positions);
+    tree ??= Mesh.tree(positions);
     for (let i = 0; i < islands.length; i += 3) {
       const hit = tree.closestPointToPoint(new Vector3(islands[i], islands[i + 1], islands[i + 2]));
       if (!hit) continue;
@@ -591,8 +593,9 @@ const GROUP = 5;
 const LINK = 3;
 
 /**
- * How many of the `found` contacts on `positions` no head shaped as `head` could bring down to the
- * plate: all judging an orientation needs, without routing or building anything.
+ * How many of the `found` contacts on `positions` (`tree` if it's at hand) no head shaped as
+ * `head` could bring down to the plate: all judging an orientation needs, without routing or
+ * building anything, so the chart is only worked out for the pin, all heads ask it about.
  */
 export function unreached(
   positions: Float32Array,
@@ -600,9 +603,10 @@ export function unreached(
   head: Head,
   clearance = TREE.clearance,
   trunk = TREE.trunk,
+  tree = Mesh.tree(positions),
 ) {
-  return heads(found, head, probe(Mesh.tree(positions)), chart(positions, head, clearance, trunk))
-    .unreached;
+  const map = chart(positions, head, clearance, trunk, [head.pin / 2]);
+  return heads(found, head, probe(tree), map).unreached;
 }
 
 /**
@@ -985,10 +989,16 @@ const SPREAD = 12;
  * passing through, is none), then from the plate up, a cell is reachable for a width if it's
  * `clearance` (mm) clear of the model and one cell either way of a reachable cell on the level
  * below. A branch kept on reachable cells can always get down, and never touches the model.
- * `open` asks whether a point is reachable for a branch `r` wide.
+ * `open` asks whether a point is reachable for a branch `r` wide. Worked out for `bands` (by
+ * default every width from a pin's to a trunk's, see `widths`).
  */
-function chart(positions: Float32Array, head: Head, clearance: number, trunk: number) {
-  const bands = widths(head, trunk);
+function chart(
+  positions: Float32Array,
+  head: Head,
+  clearance: number,
+  trunk: number,
+  bands = widths(head, trunk),
+) {
   const low = [Infinity, Infinity, Infinity];
   const high = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 3)
@@ -1025,11 +1035,17 @@ function chart(positions: Float32Array, head: Head, clearance: number, trunk: nu
     }
   const far = distance(solid, size);
 
-  // how many cells each is above the model (up to 255; 255 too if it's not)
-  const drop = new Uint8Array(nx * ny * nz).fill(255);
-  for (let z = 1; z < nz; z++)
-    for (let c = nx * ny * z; c < nx * ny * (z + 1); c++)
-      drop[c] = solid[c - nx * ny] ? 1 : Math.min(255, drop[c - nx * ny]! + 1);
+  // how many cells each is above the model (up to 255; 255 too if it's not), worked out only
+  // when first asked (routing asks; judging doesn't)
+  let drop: Uint8Array | undefined;
+  const drops = () => {
+    if (drop) return drop;
+    drop = new Uint8Array(nx * ny * nz).fill(255);
+    for (let z = 1; z < nz; z++)
+      for (let c = nx * ny * z; c < nx * ny * (z + 1); c++)
+        drop[c] = solid[c - nx * ny] ? 1 : Math.min(255, drop[c - nx * ny]! + 1);
+    return drop;
+  };
 
   // per width, from the plate up: reachable if clear enough, over a reachable cell below
   const maps = bands.map((width) => {
@@ -1095,7 +1111,7 @@ function chart(positions: Float32Array, head: Head, clearance: number, trunk: nu
    * How far (mm) cell `i`, `j` on `level` is above the model (far if it's not).
    */
   const above = (i: number, j: number, level: number) =>
-    drop[index(i, j, Math.min(level, nz - 1))]! * CELL;
+    drops()[index(i, j, Math.min(level, nz - 1))]! * CELL;
 
   return { open, layer, cell, middle, above, across: [nx, ny] as const };
 }

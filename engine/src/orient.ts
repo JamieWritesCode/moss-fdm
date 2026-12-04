@@ -1,3 +1,4 @@
+import * as Mesh from "./mesh.ts";
 import * as Slice from "./slice.ts";
 import * as Support from "./support.ts";
 
@@ -180,9 +181,10 @@ export function flat(positions: Float32Array) {
  * What `positions` turned by `rotation` costs (see `Option`).
  */
 export function judge(positions: Float32Array, rotation: Rotation, settings: Settings): Option {
-  const placed = place(positions, rotation, settings.elevation);
-  const checked = Slice.measure(placed.positions, settings);
-  return assess(rotation, placed, checked, settings).option;
+  const placed = place(positions, rotation, settings.elevation).positions;
+  const welded = Mesh.weld(placed);
+  const checked = Slice.measure(placed, settings, welded);
+  return assess(rotation, placed, welded, checked, settings).option;
 }
 
 /**
@@ -190,33 +192,39 @@ export function judge(positions: Float32Array, rotation: Rotation, settings: Set
  * shows for the orientation it's in.
  */
 export function inspect(positions: Float32Array, rotation: Rotation, settings: Settings) {
-  const placed = place(positions, rotation, settings.elevation);
-  const checked = Slice.check(placed.positions, settings);
-  return { ...checked, ...assess(rotation, placed, checked, settings) };
+  const placed = place(positions, rotation, settings.elevation).positions;
+  const welded = Mesh.weld(placed);
+  const checked = Slice.check(placed, settings, welded);
+  return { ...checked, ...assess(rotation, placed, welded, checked, settings) };
 }
 
 /**
- * What the model `placed` by `rotation` costs, from the layer check's findings and how many
- * contacts no head can bring down (`Support.unreached`), with where support would touch
- * (`contacts`; and as `tips`, x, y, z in turn, islands last) and how visible each spot is
- * (`views`).
+ * What the model `placed` by `rotation` (and `welded`, as the layer check had it) costs, from the
+ * layer check's findings and how many contacts no head can bring down (`Support.unreached`), with
+ * where support would touch (`contacts`; and as `tips`, x, y, z in turn, islands last) and how
+ * visible each spot is (`views`).
  */
 function assess(
   rotation: Rotation,
-  placed: ReturnType<typeof place>,
+  placed: Float32Array,
+  welded: Mesh.Welded,
   checked: { area: number; islands: Float32Array; faces: Float32Array },
   settings: Settings,
 ) {
   const { visible } = settings;
   const shown = (face: number) => visible?.[face] ?? 0;
+  // one tree over the triangles, for both finding contacts and bringing them down
+  const tree = Mesh.tree(placed);
 
   // where support would touch, each as visible as the face it's on; drawn with islands last
   const found = Support.contacts(
-    placed.positions,
+    placed,
     checked.faces,
     checked.islands,
     settings.spacing ?? Support.defaults(settings.nozzle).spacing,
     visible,
+    welded,
+    tree,
   );
   const order = [...found.kinds.keys()].sort(
     (a, b) => +(found.kinds[a] === Support.ISLAND) - +(found.kinds[b] === Support.ISLAND),
@@ -228,11 +236,12 @@ function assess(
 
   // how many contacts no support can bring down to the plate
   const unreached = Support.unreached(
-    placed.positions,
+    placed,
     found,
     Support.sized(settings.nozzle, settings.tip),
     settings.clearance,
     settings.trunk,
+    tree,
   );
 
   const { tilt, lean } = angles(rotation);
