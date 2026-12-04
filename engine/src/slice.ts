@@ -61,20 +61,28 @@ type Path = ClipperLib.Path;
 type Paths = ClipperLib.Paths;
 
 /**
- * The layer check of `positions`, with the picture to paint (see `Result`).
+ * The layer check of `positions` (`welded` if it already is), with the picture to paint (see
+ * `Result`).
  */
-export function check(positions: Float32Array, settings: Settings): Result {
-  const welded = Mesh.weld(positions);
+export function check(
+  positions: Float32Array,
+  settings: Settings,
+  welded = Mesh.weld(positions),
+): Result {
   const { area, islands, loose } = walk(welded, settings);
   const faces = mark(positions, settings.height, loose);
   return { area, islands, faces, corners: shade(positions, welded, faces, settings.angle) };
 }
 
 /**
- * The layer check of `positions` without the picture: quicker.
+ * The layer check of `positions` (`welded` if it already is) without the picture: quicker.
  */
-export function measure(positions: Float32Array, settings: Settings) {
-  const { area, islands, loose } = walk(Mesh.weld(positions), settings);
+export function measure(
+  positions: Float32Array,
+  settings: Settings,
+  welded = Mesh.weld(positions),
+) {
+  const { area, islands, loose } = walk(welded, settings);
   return { area, islands, faces: mark(positions, settings.height, loose) };
 }
 

@@ -107,14 +107,14 @@ orca-plugin/   ← (planned) thin OrcaSlicer client that calls the API
   from upright (never forward: the front is what's shown). One objective: support marks weighted by
   visibility. Each support contact (see Supports) costs 1 + `protect` × how visible its spot is (the
   higher of display and front visibility), so support lands under a cape, not on top; and a contact
-  no support can bring down to the plate costs 5 (`Support.unreached`, the chart and heads only, no
-  routing), so it prefers orientations where everything is held. One search with the real layer
+  no support can bring down to the plate costs 5 (`Support.unreached`, the chart for the pin and
+  heads only, no routing), so it prefers orientations where everything is held. One search with the real layer
   check only: an even spread (tilts 0–60°, leans ±40°), then stepping in on the best (10°, 5°,
   2.5°), over 4 workers (`services/pool.ts`): a second on a small part, 15–25s on a detailed mini.
   The supports' strategy (Fewest, Balanced, Hidden: `protect` 0, 4, 10) steps in again from what's
   judged. The orientation the model's in is judged the same way (`Orient.inspect`), with its tips
   drawn (red in view, blue hidden, islands larger); turned by hand to something better than every
-  suggestion, it's best.
+  suggestion, it's best (the panel's rows, `services/suggestions.ts`).
 - **Supports** (`Engine.Support`, `services/supports.ts`; see `docs/supports.md`): modelled, fine
   resin-style tips on trees, exported with the model, down to the plate but for short drops onto
   the model out of view. Five steps: contacts on the surface where the layer check needs support

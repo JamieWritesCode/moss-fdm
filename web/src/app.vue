@@ -26,11 +26,27 @@
   const closing = useTemplateRef<HTMLDialogElement>("closing");
 
   /**
-   * In a stage: Enter keeps its changes, Esc drops them, Ctrl or ⌘ Z undoes and with Shift (or Y)
-   * redoes, and R shows or hides the rotate rings in those that have them. Typing in a field keeps
-   * its own keys (but Esc), and Enter on a button presses it.
+   * Closes the open menus (the `details` dropdowns), but the one holding `within` if any.
+   */
+  function shut(within?: Node) {
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>("details.dropdown[open]"))
+      if (!within || !menu.contains(within)) menu.open = false;
+  }
+  const outside = (event: PointerEvent) => shut(event.target as Node);
+  onMounted(() => document.addEventListener("pointerdown", outside));
+  onUnmounted(() => document.removeEventListener("pointerdown", outside));
+
+  /**
+   * Esc closes an open menu. Otherwise, in a stage: Enter keeps its changes, Esc drops them, Ctrl
+   * or ⌘ Z undoes and with Shift (or Y) redoes, and R shows or hides the rotate rings in those that
+   * have them. Typing in a field keeps its own keys (but Esc), and Enter on a button presses it.
    */
   function key(event: KeyboardEvent) {
+    if (event.key === "Escape" && document.querySelector("details.dropdown[open]")) {
+      shut();
+      event.preventDefault();
+      return;
+    }
     if (!Edit.open.value || event.isComposing || event.altKey) return;
     const target = event.target as HTMLElement;
     const typing =
@@ -370,10 +386,14 @@
               Export 3MF
             </button>
             <details ref="formats" class="dropdown dropdown-end dropdown-top">
+              <!-- not ready, it can't be opened by keyboard either -->
               <summary
                 class="btn rounded-l-none border-l-primary-content/25 px-3 btn-primary"
                 :class="{ 'btn-disabled': !Export.ready.value }"
+                :tabindex="Export.ready.value ? undefined : -1"
+                :aria-disabled="!Export.ready.value"
                 title="Other formats"
+                @click="(event) => Export.ready.value || event.preventDefault()"
               >
                 <svg
                   viewBox="0 0 24 24"
